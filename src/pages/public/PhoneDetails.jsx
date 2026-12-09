@@ -1,5 +1,6 @@
 
-import { Link, useParams } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   GitCompareArrows,
@@ -12,14 +13,33 @@ import {
   HardDrive,
   Monitor,
   Wifi,
+  Heart,
 } from "lucide-react";
 
 import { phones, formatPrice } from "../../data/phones";
+import { useAuth } from "../../context/AuthContext";
+import { usePhoneActivity } from "../../context/PhoneActivityContext";
 
 export default function PhoneDetails() {
   const { id } = useParams();
+  const navigate = useNavigate();
 
-  const phone = phones.find((item) => item.id === id);
+  const { user } = useAuth();
+
+  const {
+    addRecentlyViewed,
+    isFavorite,
+    toggleFavorite,
+  } = usePhoneActivity();
+
+  const phone = phones.find((item) => String(item.id) === String(id));
+
+  // SAVE PHONE TO RECENTLY VIEWED
+  useEffect(() => {
+    if (user && phone) {
+      addRecentlyViewed(phone);
+    }
+  }, [user, phone, addRecentlyViewed]);
 
   if (!phone) {
     return (
@@ -43,6 +63,34 @@ export default function PhoneDetails() {
       </div>
     );
   }
+
+  // SAVE OR REMOVE FROM FAVORITES
+  const handleFavorite = async () => {
+    if (!user) {
+      navigate("/login", {
+        state: {
+          from: {
+            pathname: `/phones/${phone.id}`,
+          },
+        },
+      });
+
+      return;
+    }
+
+    try {
+      const added = await toggleFavorite(phone);
+
+      if (added) {
+        alert("Phone added to your favorites!");
+      } else {
+        alert("Phone removed from your favorites.");
+      }
+    } catch (error) {
+      console.error("Favorite error:", error);
+      alert(error.message || "Could not update favorites.");
+    }
+  };
 
   const specifications = [
     {
@@ -91,6 +139,8 @@ export default function PhoneDetails() {
       icon: Calendar,
     },
   ];
+
+  const saved = user ? isFavorite(phone.id) : false;
 
   return (
     <div className="min-h-screen bg-[#101713] px-4 py-10 text-white sm:px-6 md:px-10">
@@ -198,12 +248,22 @@ export default function PhoneDetails() {
                 Compare Phone
               </Link>
 
-              <Link
-                to="/register"
-                className="flex items-center justify-center rounded-xl border border-[#304237] px-5 py-3 text-sm font-semibold transition hover:border-[#43D17D] hover:bg-[#43D17D]/10"
+              <button
+                type="button"
+                onClick={handleFavorite}
+                className={`flex items-center justify-center gap-2 rounded-xl border px-5 py-3 text-sm font-semibold transition ${
+                  saved
+                    ? "border-[#43D17D] bg-[#43D17D]/10 text-[#43D17D]"
+                    : "border-[#304237] text-white hover:border-[#43D17D] hover:bg-[#43D17D]/10"
+                }`}
               >
-                Save Phone
-              </Link>
+                <Heart
+                  size={18}
+                  fill={saved ? "currentColor" : "none"}
+                />
+
+                {saved ? "Saved Phone" : "Save Phone"}
+              </button>
             </div>
 
           </div>
@@ -248,7 +308,7 @@ export default function PhoneDetails() {
                   </div>
 
                   <span className="text-sm font-semibold text-white">
-                    {spec.value}
+                    {spec.value || "Not specified"}
                   </span>
                 </div>
               );
