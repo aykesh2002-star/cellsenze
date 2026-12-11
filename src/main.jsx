@@ -4,8 +4,10 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 
 import App from "./App";
+
 import { AuthProvider } from "./context/AuthContext";
 import { PhoneActivityProvider } from "./context/PhoneActivityContext";
+import { ChatProvider } from "./context/ChatContext";
 
 import "./index.css";
 
@@ -14,7 +16,9 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <BrowserRouter>
       <AuthProvider>
         <PhoneActivityProvider>
-          <App />
+          <ChatProvider>
+            <App />
+          </ChatProvider>
         </PhoneActivityProvider>
       </AuthProvider>
     </BrowserRouter>
