@@ -45,7 +45,7 @@ export default function ForgotPassword() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#101713] px-5 py-12">
       <div className="w-full max-w-md">
-
+ 
         <Link to="/" className="mb-8 flex items-center justify-center gap-2">
           <Smartphone className="text-[#43D17D]" size={30} />
           <span className="text-2xl font-bold text-white">
