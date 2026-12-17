@@ -124,6 +124,23 @@ export function PhoneActivityProvider({ children }) {
     );
   };
 
+
+// TOGGLE FAVORITE
+const toggleFavorite = async (phone) => {
+  if (!user) {
+    throw new Error("Please log in to save phones.");
+  }
+
+  const alreadyFavorite = isFavorite(phone.id);
+
+  if (alreadyFavorite) {
+    await removeFavorite(phone.id);
+  } else {
+    await addFavorite(phone);
+  }
+};
+
+
   // ADD TO RECENTLY VIEWED
   const addRecentlyViewed = async (phone) => {
     if (!user) return;
@@ -157,16 +174,17 @@ export function PhoneActivityProvider({ children }) {
     fetchActivity();
   }, [fetchActivity]);
 
-  const value = {
-    favorites,
-    recentlyViewed,
-    loading,
-    addFavorite,
-    removeFavorite,
-    isFavorite,
-    addRecentlyViewed,
-    refreshActivity: fetchActivity,
-  };
+ const value = {
+  favorites,
+  recentlyViewed,
+  loading,
+  addFavorite,
+  removeFavorite,
+  toggleFavorite,
+  isFavorite,
+  addRecentlyViewed,
+  refreshActivity: fetchActivity,
+};
 
   return (
     <PhoneActivityContext.Provider value={value}>
