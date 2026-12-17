@@ -11,6 +11,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { supabase } from "../../lib/supabase";
 
 export default function Register() {
   const { signUp } = useAuth();
@@ -51,6 +52,11 @@ export default function Register() {
       confirmPassword,
     } = formData;
 
+    if (!full_name.trim()) {
+      setError("Please enter your full name.");
+      return;
+    }
+
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
       return;
@@ -64,41 +70,48 @@ export default function Register() {
     try {
       setLoading(true);
 
-      const { data } = await signUp({
+      // REGISTER USER
+      const data = await signUp({
         full_name: full_name.trim(),
         email: email.trim().toLowerCase(),
         password,
       });
 
-      // Save phone number after registration if a session exists.
-      if (phone.trim() && data.session && data.user) {
-        const { error: profileError } = await import(
-          "../../lib/supabase"
-        ).then(({ supabase }) =>
-          supabase
-            .from("profiles")
-            .update({ phone: phone.trim() })
-            .eq("id", data.user.id)
-        );
+      // UPDATE PHONE NUMBER IF A SESSION EXISTS
+      if (phone.trim() && data?.session && data?.user) {
+        const { error: profileError } = await supabase
+          .from("profiles")
+          .update({ phone: phone.trim() })
+          .eq("id", data.user.id);
 
         if (profileError) {
           console.error("Phone number update failed:", profileError);
         }
       }
 
-      if (data.session) {
-        setSuccess("Account created successfully!");
-
-        setTimeout(() => {
-          navigate("/dashboard", { replace: true });
-        }, 1000);
-      } else {
+      // EMAIL CONFIRMATION REQUIRED
+      if (!data?.session) {
         setSuccess(
           "Registration successful! Please check your email to verify your account."
         );
+        return;
       }
+
+      // REGISTRATION SUCCESSFUL
+      setSuccess("Account created successfully!");
+
+      setTimeout(() => {
+        navigate("/account", { replace: true });
+      }, 1000);
+
     } catch (err) {
-      setError(err.message || "Registration failed. Please try again.");
+      console.error("Registration error:", err);
+
+      if (err.message?.toLowerCase().includes("already registered")) {
+        setError("This email address is already registered. Please sign in.");
+      } else {
+        setError(err.message || "Registration failed. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
@@ -154,7 +167,7 @@ export default function Register() {
                   onChange={handleChange}
                   required
                   placeholder="Your full name"
-                  className="w-full bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
+                  className="w-full min-w-0 bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
                 />
               </div>
             </div>
@@ -173,7 +186,7 @@ export default function Register() {
                   onChange={handleChange}
                   required
                   placeholder="Your email address"
-                  className="w-full bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
+                  className="w-full min-w-0 bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
                 />
               </div>
             </div>
@@ -191,7 +204,7 @@ export default function Register() {
                   value={formData.phone}
                   onChange={handleChange}
                   placeholder="Your phone number"
-                  className="w-full bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
+                  className="w-full min-w-0 bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
                 />
               </div>
             </div>
@@ -211,7 +224,7 @@ export default function Register() {
                   required
                   minLength={6}
                   placeholder="Create a password"
-                  className="w-full bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
+                  className="w-full min-w-0 bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
                 />
               </div>
             </div>
@@ -231,7 +244,7 @@ export default function Register() {
                   required
                   minLength={6}
                   placeholder="Confirm your password"
-                  className="w-full bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
+                  className="w-full min-w-0 bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
                 />
               </div>
             </div>
